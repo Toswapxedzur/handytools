@@ -1,12 +1,11 @@
 package com.minecart.handytools;
 
+import com.google.common.collect.MapMaker;
 import com.minecart.handytools.network.ToolActionNetworking;
 import com.minecart.handytools.toolaction.PhasedToolAction;
 import com.minecart.handytools.toolaction.ToolActionManager;
 import com.minecart.handytools.toolaction.ToolActionState;
-import java.util.Collections;
 import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -24,13 +23,12 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = HandyTools.MOD_ID)
 public final class ToolActionGameplayEvents {
-    // Partitioned by logical side for the same reason as ToolActionManager:
-    // Entity#equals/#hashCode key on the entity id, so the singleplayer client
-    // and server players would otherwise share (and race) one lock record.
+    // Keep client and server ticks independent. Weak identity keys also isolate
+    // replacement players that reuse an entity id after respawn or reconnect.
     private static final Map<Player, LockedPlayerState> CLIENT_LOCKED_PLAYERS =
-            Collections.synchronizedMap(new WeakHashMap<>());
+            new MapMaker().weakKeys().makeMap();
     private static final Map<Player, LockedPlayerState> SERVER_LOCKED_PLAYERS =
-            Collections.synchronizedMap(new WeakHashMap<>());
+            new MapMaker().weakKeys().makeMap();
 
     private ToolActionGameplayEvents() {
     }

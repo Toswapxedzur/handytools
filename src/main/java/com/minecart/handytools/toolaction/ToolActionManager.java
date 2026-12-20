@@ -1,10 +1,9 @@
 package com.minecart.handytools.toolaction;
 
+import com.google.common.collect.MapMaker;
 import com.minecart.handytools.network.ToolActionNetworking;
-import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
-import java.util.WeakHashMap;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,16 +14,12 @@ import net.minecraft.world.level.Level;
 
 /** Owns the shared phased-action state machine for all compatible tools. */
 public final class ToolActionManager {
-    // Minecraft's Entity#equals and Entity#hashCode compare the entity id, not
-    // object identity. In singleplayer (and a LAN host) the client LocalPlayer
-    // and the integrated-server ServerPlayer share one id inside one JVM, so
-    // they are equal keys. State is therefore partitioned by logical side; a
-    // single shared map would have one action ticked and mutated from both the
-    // client and server thread (double-speed timeline, raced fields).
+    // Keep client and server ticks independent. Weak identity keys also isolate
+    // replacement players that reuse an entity id after respawn or reconnect.
     private static final Map<Player, ActiveAction> CLIENT_ACTIONS =
-            Collections.synchronizedMap(new WeakHashMap<>());
+            new MapMaker().weakKeys().makeMap();
     private static final Map<Player, ActiveAction> SERVER_ACTIONS =
-            Collections.synchronizedMap(new WeakHashMap<>());
+            new MapMaker().weakKeys().makeMap();
 
     private ToolActionManager() {
     }

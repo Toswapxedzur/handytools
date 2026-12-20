@@ -5,7 +5,6 @@ import com.minecart.handytools.HandyTools;
 import com.minecart.handytools.network.SyncedToolActionStates;
 import com.minecart.handytools.toolaction.ToolActionManager;
 import com.minecart.handytools.toolaction.ToolActionState;
-import java.util.Optional;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -53,7 +52,19 @@ public final class ToolActionClientEvents {
         if (!FIRST_PERSON_MODEL_LOADED) {
             return;
         }
-        float target = eligibleTargetPitch((float) event.getPartialTick());
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null
+                || minecraft.getCameraEntity() != minecraft.player
+                || minecraft.options.getCameraType() != CameraType.FIRST_PERSON) {
+            // Never apply a residual first-person offset to a different camera.
+            smoothedCamPitch = 0.0F;
+            return;
+        }
+        float target = ToolActionManager.getState(minecraft.player)
+                .filter(state -> minecraft.player.getItemInHand(state.hand()).getItem()
+                        instanceof HammerItem)
+                .map(state -> targetPitch(state, (float) event.getPartialTick()))
+                .orElse(0.0F);
         smoothedCamPitch = approachPitch(smoothedCamPitch, target);
         if (target == 0.0F && Math.abs(smoothedCamPitch) < 0.01F) {
             smoothedCamPitch = 0.0F;
@@ -63,23 +74,6 @@ public final class ToolActionClientEvents {
         // Clamp the COMPOSED pitch: the player often starts a strike looking
         // steeply down at the block, so base + offset must not cross vertical.
         event.setPitch(Mth.clamp(event.getPitch() + offset, -90.0F, 90.0F));
-    }
-
-    private static float eligibleTargetPitch(float partialTick) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null
-                || minecraft.getCameraEntity() != minecraft.player
-                || minecraft.options.getCameraType() != CameraType.FIRST_PERSON
-                || !ToolActionManager.isActive(minecraft.player)) {
-            return 0.0F;
-        }
-        Optional<ToolActionState> state = ToolActionManager.getState(minecraft.player);
-        if (state.isEmpty()
-                || !(minecraft.player.getItemInHand(state.get().hand()).getItem()
-                        instanceof HammerItem)) {
-            return 0.0F;
-        }
-        return targetPitch(state.get(), partialTick);
     }
 
     private static float targetPitch(ToolActionState state, float partialTick) {

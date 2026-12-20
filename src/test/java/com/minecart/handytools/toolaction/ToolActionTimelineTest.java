@@ -62,6 +62,22 @@ final class ToolActionTimelineTest {
     }
 
     @Test
+    void releaseDuringDwellCompletesTheHoldWithoutAnotherImpact() {
+        ToolActionTimeline timeline = new ToolActionTimeline(DURATIONS);
+        tick(timeline, 10 + 14 + 8 + 3);
+        assertEquals(ToolActionPhase.OPERATION_DWELL, timeline.phase());
+        assertFalse(timeline.requestRelease());
+        assertTrue(timeline.releaseRequested());
+        assertEquals(ToolActionTimeline.TickResult.CONTINUE, tick(timeline, 4));
+        assertEquals(ToolActionTimeline.TickResult.PHASE_CHANGED, timeline.tick());
+        assertEquals(ToolActionPhase.RELEASE, timeline.phase());
+        tick(timeline, 3);
+        assertFalse(timeline.requestRelease());
+        assertEquals(ToolActionTimeline.TickResult.FINISHED, tick(timeline, 7));
+        assertEquals(1, timeline.completedCycles());
+    }
+
+    @Test
     void releaseDuringPreparationReturnsImmediately() {
         ToolActionTimeline timeline = new ToolActionTimeline(DURATIONS);
         tick(timeline, 1);

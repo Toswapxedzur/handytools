@@ -3,12 +3,10 @@ package com.minecart.handytools.toolaction;
 /**
  * The shared lifecycle for a continuous, physically meaningful tool action.
  *
- * <p>Every adjacent phase meets at the same pose: preparation ends at the
- * operating/contact pose, raising starts there and ends overhead, descending
- * returns to contact, and release returns from contact to the normal held
- * pose. A handled tool's preparation animation must bring its primary axis
- * into line with the acting arm at the contact pose, not leave the handle
- * perpendicular to that arm.</p>
+ * <p>Preparation aligns the handle with the acting arm at contact. Raising
+ * starts there and ends overhead. Descending returns to contact for the
+ * dwell. Release blends from the current pose if interrupted before the
+ * apex, or from contact after landing.</p>
  */
 public enum ToolActionPhase {
     PREPARATION,

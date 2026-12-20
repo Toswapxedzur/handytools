@@ -20,9 +20,7 @@ final class ToolActionTimeline {
 
         return switch (phase) {
             case PREPARATION -> {
-                transition(releaseRequested
-                        ? ToolActionPhase.RELEASE
-                        : ToolActionPhase.OPERATION_RAISE);
+                transition(ToolActionPhase.OPERATION_RAISE);
                 yield TickResult.PHASE_CHANGED;
             }
             case OPERATION_RAISE -> {
@@ -48,8 +46,8 @@ final class ToolActionTimeline {
      * Requests release. Before the overhead apex (PREPARATION or
      * OPERATION_RAISE) this transitions straight to RELEASE so the action
      * returns immediately from its current pose; during OPERATION_DESCEND it
-     * only flags release so the in-flight slam finishes (and fires impact)
-     * before RELEASE. Returns true when it changed the phase this call.
+     * lets the slam finish. A pending release takes effect after the contact
+     * dwell, even if requested during that dwell. Returns true on transition.
      */
     boolean requestRelease() {
         if (phase == ToolActionPhase.RELEASE) {
